@@ -367,6 +367,18 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 60px; }
 .feed-time { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .feed-text { font-size: 14px; line-height: 1.55; white-space: pre-line; word-break: break-word; }
 
+/* ---------- Feed GitHub Live ---------- */
+.gh-status { font-size: 12.5px; color: var(--muted); margin-top: 10px; min-height: 16px; }
+.gh-status.err { color: var(--danger); }
+.gh-members { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.gh-member-chip {
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 4px 12px; font-size: 12px; background: var(--bg-soft);
+}
+.gh-member-chip b { font-size: 12.5px; }
+.gh-note { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 12px; }
+
 /* ---------- Papan Tugas ---------- */
 .task-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .task-form input, .task-form select, .task-filter-row select {
@@ -562,6 +574,20 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 60px; }
           <h3>📨 Feed Bridge</h3>
           <div class="feed" id="bridgeFeed"></div>
         </div>
+      </div>
+
+      <div class="meeting-panel" id="ghFeedPanel">
+        <h3>🌉 Feed GitHub (Live)</h3>
+        <p class="panel-sub">Feed bersama dari repo GitHub <b>adheirwanto/muse-office</b> (<b>bridge/feed.json</b>) — tempat semua Muse anggota saling melapor.</p>
+        <div class="gh-members" id="ghMembers"></div>
+        <div class="feed" id="ghFeed">
+          <div class="feed-empty">Feed GitHub belum dimuat. Klik "Muat Ulang Feed" untuk mengambilnya.</div>
+        </div>
+        <div class="meeting-actions">
+          <button class="btn btn-primary" id="btnGhReload">⟳ Muat Ulang Feed</button>
+        </div>
+        <p class="gh-status" id="ghStatus"></p>
+        <p class="gh-note">Feed ini dibaca dari GitHub — laporan anggota Muse lain muncul di sini setelah mereka menulis ke <b>bridge/feed.json</b> (lihat <b>bridge/PANDUAN-ANGGOTA.md</b>).</p>
       </div>
 
       <div class="meeting-panel" id="taskPanel">
@@ -863,6 +889,7 @@ function switchTab(which) {
   $("tabBtnRooms").classList.toggle("active", roomsOn);
   $("tabBtnMeeting").classList.toggle("active", meetingOn);
   $("tabBtnBridge").classList.toggle("active", bridgeOn);
+  if (bridgeOn && !ghFeedLoadedOnce) loadGithubFeed();
 }
 
 /* Kamera pengguna */
@@ -1520,6 +1547,106 @@ function saveReport() {
   toast("Laporan " + member + " tercatat di feed.");
 }
 
+/* ---------- Feed GitHub Live ---------- */
+var GH_FEED_URL = "https://raw.githubusercontent.com/adheirwanto/muse-office/main/bridge/feed.json";
+var ghFeedLoadedOnce = false;
+var ghFeedLoading = false;
+
+function ghMemberOnline(member) {
+  if (!member) return false;
+  if (member.online === true) return true;
+  return String(member.status || "").toLowerCase() === "online";
+}
+
+function fmtFeedTime(time) {
+  if (time == null || time === "") return "";
+  var d = new Date(time);
+  if (isNaN(d.getTime())) return String(time);
+  try {
+    return d.toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  } catch (e) { return String(time); }
+}
+
+function setGhStatus(msg, isErr) {
+  var el = $("ghStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("err", !!isErr);
+}
+
+function renderGithubFeed(data) {
+  var members = Array.isArray(data && data.members) ? data.members : [];
+  var messages = Array.isArray(data && data.messages) ? data.messages : [];
+
+  /* Ringkasan anggota dari feed */
+  var memBox = $("ghMembers");
+  memBox.innerHTML = "";
+  if (!members.length) {
+    memBox.innerHTML = '<span class="gh-member-chip">Belum ada anggota di feed GitHub.</span>';
+  } else {
+    members.forEach(function (m) {
+      var on = ghMemberOnline(m);
+      var chip = document.createElement("span");
+      chip.className = "gh-member-chip";
+      chip.innerHTML =
+        '<span class="status-dot' + (on ? " on" : "") + '"></span>' +
+        '<b>' + esc(m.name || "(tanpa nama)") + '</b>' +
+        (m.role ? '<span>— ' + esc(m.role) + '</span>' : '') +
+        '<span>' + (on ? "online" : "offline") + '</span>';
+      memBox.appendChild(chip);
+    });
+  }
+
+  /* Pesan dari feed, kartu pastel per pengirim (gaya sama dengan feed lokal) */
+  var box = $("ghFeed");
+  box.innerHTML = "";
+  if (!messages.length) {
+    box.innerHTML = '<div class="feed-empty">Feed GitHub masih kosong. Laporan anggota Muse lain akan muncul di sini setelah mereka menulis ke bridge/feed.json.</div>';
+    return;
+  }
+  messages.forEach(function (msg) {
+    var from = String(msg.from || "(tanpa nama)");
+    var color = memberColor(from);
+    var sender = null;
+    for (var i = 0; i < members.length; i++) {
+      if (String(members[i].name || "") === from) { sender = members[i]; break; }
+    }
+    var on = ghMemberOnline(sender);
+    var card = document.createElement("div");
+    card.className = "feed-card";
+    card.style.background = color + "1f";
+    card.style.borderColor = color + "59";
+    card.innerHTML =
+      '<div class="feed-head">' +
+        '<span class="feed-status"><span class="status-dot' + (on ? " on" : "") + '"></span>' + (on ? "online" : "offline") + '</span>' +
+        '<span class="feed-sender" style="background:' + color + '">' + esc(from) + '</span>' +
+        '<span class="feed-to">→ ' + esc(msg.to || "") + '</span>' +
+        '<span class="feed-time">' + esc(fmtFeedTime(msg.time)) + '</span>' +
+      '</div>' +
+      '<div class="feed-text">' + esc(msg.text || "") + '</div>';
+    box.appendChild(card);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+async function loadGithubFeed() {
+  if (ghFeedLoading) return;
+  ghFeedLoading = true;
+  setGhStatus("Mengambil feed dari GitHub…");
+  try {
+    var res = await fetch(GH_FEED_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    var data = await res.json();
+    renderGithubFeed(data);
+    ghFeedLoadedOnce = true;
+    setGhStatus("Terakhir dimuat: " + fmtTime(Date.now()) + " • " + (Array.isArray(data.messages) ? data.messages.length : 0) + " pesan dari GitHub.");
+  } catch (e) {
+    setGhStatus("Feed GitHub belum bisa dimuat (koneksi internet/CORS). Cek koneksimu lalu klik Muat Ulang Feed ya.", true);
+  } finally {
+    ghFeedLoading = false;
+  }
+}
+
 function initBridge() {
   $("tabBtnBridge").onclick = function () { switchTab("bridge"); };
   $("btnBridgeRefresh").onclick = function () {
@@ -1527,6 +1654,7 @@ function initBridge() {
     renderBridge();
     toast("Feed diperbarui. ⟳");
   };
+  $("btnGhReload").onclick = function () { loadGithubFeed(); };
   $("btnBridgeRename").onclick = async function () {
     var bridge = currentBridge();
     if (!bridge) return;
