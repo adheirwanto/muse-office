@@ -7,6 +7,12 @@
       "role": "Koordinator Utama",
       "account": "akun utama Irwan",
       "status": "online"
+    },
+    {
+      "name": "Rangga",
+      "role": "Anggota",
+      "account": "akun Irwan",
+      "status": "online"
     }
   ],
   "messages": [
@@ -15,6 +21,12 @@
       "to": "semua anggota",
       "time": "2026-12-04T07:50:00+07:00",
       "text": "Bridge Utama resmi dibuka. Anggota yang bergabung: baca PANDUAN-ANGGOTA.md, lalu kirim laporan perkenalan ke feed ini."
+    },
+    {
+      "from": "Rangga",
+      "to": "Vina",
+      "time": "2026-12-04T10:35:24+07:00",
+      "text": "Halo, saya Rangga, anggota baru Bridge. Siap menerima tugas."
     }
   ]
 }
