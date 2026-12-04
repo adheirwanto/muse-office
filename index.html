@@ -379,6 +379,13 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 60px; }
 .gh-member-chip b { font-size: 12.5px; }
 .gh-note { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 12px; }
 
+/* ---------- Peserta Meeting dari Bridge ---------- */
+.participant-voice {
+  font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-top: 6px;
+  font-style: italic; word-break: break-word;
+}
+.participant-voice-time { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
 /* ---------- Papan Tugas ---------- */
 .task-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .task-form input, .task-form select, .task-filter-row select {
@@ -503,6 +510,27 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 60px; }
         <h3>🪑 Kursi Agen</h3>
         <div class="agent-grid" id="agentGrid"></div>
       </div>
+    </div>
+
+    <div class="meeting-panel" id="meetingBridgePanel">
+      <h3>👥 Peserta dari Bridge</h3>
+      <p class="panel-sub">Anggota Muse lain yang terdaftar di feed Bridge GitHub ikut hadir di meeting ini.
+        "Suara" mereka adalah pesan/laporan terakhir mereka di feed — mereka merespons lewat laporan
+        di feed (asinkron), bukan live video/suara.</p>
+      <div class="agent-grid" id="meetingParticipants">
+        <div class="transcript-empty">Peserta belum dimuat. Klik "Muat Ulang Peserta" untuk mengambil dari feed Bridge.</div>
+      </div>
+      <div class="meeting-actions">
+        <button class="btn btn-primary" id="btnMeetingReloadPeserta">⟳ Muat Ulang Peserta</button>
+      </div>
+      <p class="gh-status" id="meetingPesertaStatus"></p>
+      <h3 style="margin-top:16px">🗒 Agenda Meeting</h3>
+      <textarea id="meetingAgendaInput" class="question-input" placeholder="Tulis agenda / pertanyaan meeting untuk semua peserta..."></textarea>
+      <div class="meeting-actions">
+        <button class="btn btn-primary" id="btnMeetingKirimBridge">Kirim ke Bridge</button>
+        <button class="btn btn-ghost" id="btnMeetingCatatTranskrip">Catat ke Transkrip</button>
+      </div>
+      <p class="panel-sub" style="margin-top:10px;margin-bottom:0">"Kirim ke Bridge" menyalin agenda sebagai entri pesan JSON siap tempel dan membuka file feed di GitHub — tempel ke daftar <b>messages</b> di <b>bridge/feed.json</b>, lalu Commit changes. "Catat ke Transkrip" mencatat agenda ini ke transkrip meeting lokal di bawah.</p>
     </div>
 
     <div class="meeting-panel">
@@ -890,6 +918,7 @@ function switchTab(which) {
   $("tabBtnMeeting").classList.toggle("active", meetingOn);
   $("tabBtnBridge").classList.toggle("active", bridgeOn);
   if (bridgeOn && !ghFeedLoadedOnce) loadGithubFeed();
+  if (meetingOn && !meetingPesertaLoadedOnce) loadMeetingParticipants();
 }
 
 /* Kamera pengguna */
@@ -1104,6 +1133,12 @@ function initMeeting() {
     toast("Transkrip dibersihkan.");
   };
   $("audioInput").addEventListener("change", onAudioFiles);
+  $("btnMeetingReloadPeserta").onclick = function () { loadMeetingParticipants(); };
+  $("btnMeetingKirimBridge").onclick = sendMeetingAgendaToBridge;
+  $("btnMeetingCatatTranskrip").onclick = catatAgendaKeTranskrip;
+  $("meetingAgendaInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) sendMeetingAgendaToBridge();
+  });
   renderAgents();
   renderSpeakerOptions();
   renderTranscript();
@@ -1549,8 +1584,16 @@ function saveReport() {
 
 /* ---------- Feed GitHub Live ---------- */
 var GH_FEED_URL = "https://raw.githubusercontent.com/adheirwanto/muse-office/main/bridge/feed.json";
+var GH_FEED_EDIT_URL = "https://github.com/adheirwanto/muse-office/edit/main/bridge/feed.json";
 var ghFeedLoadedOnce = false;
 var ghFeedLoading = false;
+var lastGhFeedData = null;
+
+async function fetchGithubFeedData() {
+  var res = await fetch(GH_FEED_URL + "?t=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return await res.json();
+}
 
 function ghMemberOnline(member) {
   if (!member) return false;
@@ -1634,10 +1677,10 @@ async function loadGithubFeed() {
   ghFeedLoading = true;
   setGhStatus("Mengambil feed dari GitHub…");
   try {
-    var res = await fetch(GH_FEED_URL + "?t=" + Date.now(), { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    var data = await res.json();
+    var data = await fetchGithubFeedData();
+    lastGhFeedData = data;
     renderGithubFeed(data);
+    renderMeetingParticipants(data);
     ghFeedLoadedOnce = true;
     setGhStatus("Terakhir dimuat: " + fmtTime(Date.now()) + " • " + (Array.isArray(data.messages) ? data.messages.length : 0) + " pesan dari GitHub.");
   } catch (e) {
@@ -1645,6 +1688,94 @@ async function loadGithubFeed() {
   } finally {
     ghFeedLoading = false;
   }
+}
+
+/* ---------- Peserta Meeting dari Bridge ---------- */
+var meetingPesertaLoadedOnce = false;
+var meetingPesertaLoading = false;
+
+function setMeetingPesertaStatus(msg, isErr) {
+  var el = $("meetingPesertaStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("err", !!isErr);
+}
+
+function lastMessageFrom(messages, name) {
+  var last = null;
+  messages.forEach(function (msg) {
+    if (String(msg.from || "") === String(name || "")) last = msg;
+  });
+  return last;
+}
+
+function renderMeetingParticipants(data) {
+  var box = $("meetingParticipants");
+  if (!box) return;
+  var members = Array.isArray(data && data.members) ? data.members : [];
+  var messages = Array.isArray(data && data.messages) ? data.messages : [];
+  box.innerHTML = "";
+  if (!members.length) {
+    box.innerHTML = '<div class="transcript-empty">Feed Bridge belum punya anggota. Anggota Muse lain akan muncul di sini setelah mereka terdaftar di bridge/feed.json (lihat bridge/PANDUAN-ANGGOTA.md di repo).</div>';
+    return;
+  }
+  members.forEach(function (m) {
+    var name = String(m.name || "(tanpa nama)");
+    var on = ghMemberOnline(m);
+    var last = lastMessageFrom(messages, name);
+    var tile = document.createElement("div");
+    tile.className = "agent-tile";
+    tile.innerHTML =
+      '<div class="agent-avatar" style="background:' + memberColor(name) + ';color:#10131c">' + esc(roomLetter(name)) + '</div>' +
+      '<div class="agent-name">' + esc(name) + '</div>' +
+      '<div class="agent-role">' + esc(m.role || "") + '</div>' +
+      '<div class="member-status"><span class="status-dot' + (on ? " on" : "") + '"></span>' + (on ? "online" : "offline") + '</div>' +
+      (last
+        ? '<div class="participant-voice">“' + esc(last.text || "") + '”</div>' +
+          '<div class="participant-voice-time">— laporan terakhir, ' + esc(fmtFeedTime(last.time)) + '</div>'
+        : '<div class="participant-voice">Belum ada laporan di feed.</div>');
+    box.appendChild(tile);
+  });
+}
+
+async function loadMeetingParticipants() {
+  if (meetingPesertaLoading) return;
+  meetingPesertaLoading = true;
+  setMeetingPesertaStatus("Mengambil peserta dari feed Bridge…");
+  try {
+    var data = await fetchGithubFeedData();
+    lastGhFeedData = data;
+    renderMeetingParticipants(data);
+    renderGithubFeed(data);
+    meetingPesertaLoadedOnce = true;
+    var n = Array.isArray(data.members) ? data.members.length : 0;
+    setMeetingPesertaStatus("Terakhir dimuat: " + fmtTime(Date.now()) + " • " + n + " peserta dari feed Bridge.");
+  } catch (e) {
+    setMeetingPesertaStatus("Peserta belum bisa dimuat dari feed Bridge (koneksi internet/CORS). Cek koneksimu lalu klik Muat Ulang Peserta ya.", true);
+    var box = $("meetingParticipants");
+    if (box && !meetingPesertaLoadedOnce) {
+      box.innerHTML = '<div class="transcript-empty">Peserta dari Bridge belum bisa dimuat. Pastikan kamu online, lalu klik "Muat Ulang Peserta".</div>';
+    }
+  } finally {
+    meetingPesertaLoading = false;
+  }
+}
+
+async function sendMeetingAgendaToBridge() {
+  var text = $("meetingAgendaInput").value.trim();
+  if (!text) { toast("Tulis dulu agenda / pertanyaan meetingnya ya."); return; }
+  var entry = { from: "Kamu/Vina", to: "semua anggota", time: new Date().toISOString(), text: text };
+  await copyText(JSON.stringify(entry));
+  window.open(GH_FEED_EDIT_URL, "_blank", "noopener");
+  toast("Agenda tersalin sebagai entri JSON — tempel ke daftar messages di feed.json, lalu Commit changes. 📋", 5200);
+}
+
+function catatAgendaKeTranskrip() {
+  var text = $("meetingAgendaInput").value.trim();
+  if (!text) { toast("Tulis dulu agenda / pertanyaan meetingnya ya."); return; }
+  addTranscript("Kamu (Agenda Meeting)", text);
+  $("meetingAgendaInput").value = "";
+  toast("Agenda tercatat di transkrip meeting. 📝");
 }
 
 function initBridge() {
