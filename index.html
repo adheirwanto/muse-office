@@ -334,6 +334,14 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 60px; }
 .member-info { flex: 1; min-width: 0; }
 .member-name { font-size: 14px; font-weight: 700; }
 .member-role { font-size: 12px; color: var(--muted); }
+.member-account { font-size: 11.5px; color: var(--accent-hover); word-break: break-all; }
+.member-tasks { font-size: 11.5px; color: #fbbf24; }
+.member-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+.member-quick button {
+  border: 1px solid var(--border); border-radius: 999px; background: var(--bg-soft);
+  color: var(--muted); font-size: 11.5px; cursor: pointer; font-family: inherit; padding: 3px 10px;
+}
+.member-quick button:hover { color: var(--text); border-color: var(--accent); }
 .member-status { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); }
 .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7686; flex-shrink: 0; }
 .status-dot.on { background: #3ddc84; }
@@ -358,6 +366,44 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 60px; }
 .feed-status { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); }
 .feed-time { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .feed-text { font-size: 14px; line-height: 1.55; white-space: pre-line; word-break: break-word; }
+
+/* ---------- Papan Tugas ---------- */
+.task-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.task-form input, .task-form select, .task-filter-row select {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+  padding: 9px 11px; color: var(--text); font-size: 13.5px; font-family: inherit; outline: none;
+}
+.task-form input { flex: 1; min-width: 180px; }
+.task-filter-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.task-filter-row label { font-size: 13px; color: var(--muted); }
+.task-list { display: flex; flex-direction: column; gap: 10px; }
+.task-empty { color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+.task-card {
+  background: var(--bg-soft); border: 1px solid var(--border);
+  border-radius: 10px; padding: 11px 13px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.task-main { flex: 1; min-width: 160px; }
+.task-title { font-size: 14px; font-weight: 600; line-height: 1.45; }
+.task-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.task-card.done .task-title { text-decoration: line-through; color: var(--muted); }
+.status-badge {
+  font-size: 11.5px; font-weight: 800; color: #10131c;
+  border-radius: 999px; padding: 2px 10px; white-space: nowrap;
+}
+.status-badge.st-baru { background: #fbbf24; }
+.status-badge.st-dikerjakan { background: #38bdf8; }
+.status-badge.st-selesai { background: #3ddc84; }
+.task-status-sel {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 8px; color: var(--text); font-size: 12.5px; font-family: inherit; outline: none;
+}
+.task-del {
+  background: none; border: none; color: var(--muted);
+  font-size: 13px; cursor: pointer; font-family: inherit; padding: 2px;
+}
+.task-del:hover { color: var(--danger); }
+.task-summary { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
 
 @media (max-width: 820px) {
   .bridge-grid { grid-template-columns: 1fr; }
@@ -518,7 +564,23 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 60px; }
         </div>
       </div>
 
-      <div class="meeting-panel">
+      <div class="meeting-panel" id="taskPanel">
+        <h3>✅ Papan Tugas</h3>
+        <p class="panel-sub">Bagi tugas ke tiap anggota bridge — satu anggota, satu penanggung jawab. Status tugas bisa digeser: <b>Baru → Dikerjakan → Selesai</b>.</p>
+        <div class="task-summary" id="taskSummary"></div>
+        <div class="task-form">
+          <input type="text" id="taskTitle" placeholder="Judul tugas...">
+          <select id="taskMember"></select>
+          <button class="btn btn-primary" id="btnAddTask">+ Tambah Tugas</button>
+        </div>
+        <div class="task-filter-row">
+          <label for="taskFilter">Filter anggota:</label>
+          <select id="taskFilter"></select>
+        </div>
+        <div class="task-list" id="taskList"></div>
+      </div>
+
+      <div class="meeting-panel" id="broadcastPanel">
         <h3>📣 Siaran Koordinator</h3>
         <textarea id="broadcastText" class="question-input" placeholder="Tulis pesan..."></textarea>
         <div class="reply-row">
@@ -528,7 +590,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 60px; }
         <p class="panel-sub" style="margin-top:10px;margin-bottom:0">Pesan tersalin otomatis dan chat Muse terbuka di tab baru — tinggal tempel di chat Vina. Pesan juga tercatat di feed bridge ini.</p>
       </div>
 
-      <div class="meeting-panel">
+      <div class="meeting-panel" id="reportPanel">
         <h3>📋 Catat Laporan Anggota</h3>
         <p class="panel-sub">Tempel laporan dari anggota (mis. dari chat grup Muse) ke sini — akan masuk feed sebagai pesan dari anggota itu ke Vina.</p>
         <div class="reply-row" style="margin-top:0;margin-bottom:10px">
@@ -1038,17 +1100,18 @@ function seedBridges() {
     id: newId(),
     name: "Bridge Utama",
     members: [
-      { id: newId(), name: "Vina", role: "Koordinator Utama", online: true },
-      { id: newId(), name: "Mas Kata", role: "Copywriter", online: false },
-      { id: newId(), name: "Mbak Visual", role: "Creative", online: false },
-      { id: newId(), name: "Pak Iklan", role: "Meta Ads", online: false },
-      { id: newId(), name: "Kak Sapa", role: "CS Lead", online: false }
+      { id: newId(), name: "Vina", role: "Koordinator Utama", account: "", online: true },
+      { id: newId(), name: "Mas Kata", role: "Copywriter", account: "", online: false },
+      { id: newId(), name: "Mbak Visual", role: "Creative", account: "", online: false },
+      { id: newId(), name: "Pak Iklan", role: "Meta Ads", account: "", online: false },
+      { id: newId(), name: "Kak Sapa", role: "CS Lead", account: "", online: false }
     ],
     messages: [
       { id: newId(), from: "Vina", to: "Semua anggota", text: "Selamat datang di Bridge Utama! 🌉 Ini ruang grup koordinasi kita — pengumuman dan laporan tim dicatat di feed ini.", ts: Date.now() }
-    ]
+    ],
+    tasks: []
   };
-  var produksi = { id: newId(), name: "Bridge Produksi", members: [], messages: [] };
+  var produksi = { id: newId(), name: "Bridge Produksi", members: [], messages: [], tasks: [] };
   return [utama, produksi];
 }
 
@@ -1061,7 +1124,14 @@ function loadBridges() {
       return seeded;
     }
     var parsed = JSON.parse(raw || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    parsed.forEach(function (b) {
+      if (!Array.isArray(b.members)) b.members = [];
+      if (!Array.isArray(b.messages)) b.messages = [];
+      if (!Array.isArray(b.tasks)) b.tasks = [];
+      b.members.forEach(function (m) { if (typeof m.account !== "string") m.account = ""; });
+    });
+    return parsed;
   } catch (e) { return []; }
 }
 
@@ -1100,6 +1170,144 @@ function senderOnline(bridge, name) {
   return false;
 }
 
+/* ---------- Papan Tugas ---------- */
+var TASK_STATUSES = ["Baru", "Dikerjakan", "Selesai"];
+var taskFilterMemberId = "";
+
+function memberById(bridge, id) {
+  for (var i = 0; i < bridge.members.length; i++) {
+    if (bridge.members[i].id === id) return bridge.members[i];
+  }
+  return null;
+}
+
+function activeTaskCount(bridge, memberId) {
+  return bridge.tasks.filter(function (t) { return t.memberId === memberId && t.status !== "Selesai"; }).length;
+}
+
+function statusClass(status) {
+  if (status === "Dikerjakan") return "st-dikerjakan";
+  if (status === "Selesai") return "st-selesai";
+  return "st-baru";
+}
+
+function renderTasks(bridge) {
+  /* Select penanggung jawab di form tugas */
+  var memSel = $("taskMember");
+  var memCurrent = memSel.value;
+  memSel.innerHTML = "";
+  bridge.members.forEach(function (m) {
+    var opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = m.name + (m.role ? " — " + m.role : "");
+    memSel.appendChild(opt);
+  });
+  if (!bridge.members.length) {
+    var none = document.createElement("option");
+    none.value = "";
+    none.textContent = "(belum ada anggota)";
+    memSel.appendChild(none);
+  }
+  if (memCurrent && memberById(bridge, memCurrent)) memSel.value = memCurrent;
+
+  /* Select filter per anggota */
+  var filSel = $("taskFilter");
+  filSel.innerHTML = "";
+  var allOpt = document.createElement("option");
+  allOpt.value = "";
+  allOpt.textContent = "Semua anggota";
+  filSel.appendChild(allOpt);
+  bridge.members.forEach(function (m) {
+    var opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = m.name;
+    filSel.appendChild(opt);
+  });
+  if (taskFilterMemberId && !memberById(bridge, taskFilterMemberId)) taskFilterMemberId = "";
+  filSel.value = taskFilterMemberId;
+
+  /* Ringkasan */
+  var aktif = bridge.tasks.filter(function (t) { return t.status !== "Selesai"; }).length;
+  var selesai = bridge.tasks.filter(function (t) { return t.status === "Selesai"; }).length;
+  $("taskSummary").textContent = bridge.tasks.length
+    ? ("Total " + bridge.tasks.length + " tugas — " + aktif + " aktif, " + selesai + " selesai.")
+    : "Belum ada tugas di bridge ini.";
+
+  /* Daftar tugas (difilter) */
+  var box = $("taskList");
+  box.innerHTML = "";
+  var list = bridge.tasks.filter(function (t) { return !taskFilterMemberId || t.memberId === taskFilterMemberId; });
+  if (!list.length) {
+    box.innerHTML = '<div class="task-empty">' + (taskFilterMemberId ? "Anggota ini belum punya tugas." : "Belum ada tugas. Tambahkan tugas pertama lewat form di atas.") + '</div>';
+    return;
+  }
+  list.forEach(function (t) {
+    var member = memberById(bridge, t.memberId);
+    var card = document.createElement("div");
+    card.className = "task-card" + (t.status === "Selesai" ? " done" : "");
+    var selHtml = '<select class="task-status-sel" title="Ubah status tugas">';
+    TASK_STATUSES.forEach(function (s) {
+      selHtml += '<option value="' + esc(s) + '"' + (t.status === s ? " selected" : "") + '>' + esc(s) + '</option>';
+    });
+    selHtml += '</select>';
+    card.innerHTML =
+      '<div class="task-main">' +
+        '<div class="task-title">' + esc(t.title) + '</div>' +
+        '<div class="task-meta">👤 ' + esc(member ? member.name : "(anggota dihapus)") + ' • ' + esc(fmtDateTime(t.ts)) + '</div>' +
+      '</div>' +
+      '<span class="status-badge ' + statusClass(t.status) + '">' + esc(t.status) + '</span>' +
+      selHtml +
+      '<button class="task-del" title="Hapus tugas">🗑</button>';
+    card.querySelector(".task-status-sel").onchange = function (e) {
+      t.status = e.target.value;
+      saveBridges();
+      renderBridge();
+    };
+    card.querySelector(".task-del").onclick = async function () {
+      var v = await showModal({
+        title: "Hapus Tugas?",
+        text: 'Tugas "' + t.title + '" akan dihapus dari papan.\nTindakan ini tidak bisa dibatalkan.',
+        confirmText: "Ya, Hapus",
+        danger: true
+      });
+      if (!v) return;
+      bridge.tasks = bridge.tasks.filter(function (x) { return x.id !== t.id; });
+      saveBridges();
+      renderBridge();
+      toast("Tugas dihapus.");
+    };
+    box.appendChild(card);
+  });
+}
+
+function addTask() {
+  var bridge = currentBridge();
+  if (!bridge) { toast("Buat bridge dulu ya."); return; }
+  var title = $("taskTitle").value.trim();
+  var memberId = $("taskMember").value;
+  if (!memberId || !memberById(bridge, memberId)) { toast("Tambahkan anggota dulu ya, baru beri tugas."); return; }
+  if (!title) { toast("Tulis dulu judul tugasnya ya."); return; }
+  bridge.tasks.push({ id: newId(), title: title, memberId: memberId, status: "Baru", ts: Date.now() });
+  saveBridges();
+  $("taskTitle").value = "";
+  renderBridge();
+  toast("Tugas ditambahkan untuk " + memberById(bridge, memberId).name + ".");
+}
+
+function quickGiveTask(memberId) {
+  var sel = $("taskMember");
+  if (sel) sel.value = memberId;
+  $("taskPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(function () { $("taskTitle").focus(); }, 350);
+}
+
+function quickReport(memberName) {
+  var sel = $("reportMember");
+  if (sel) sel.value = memberName;
+  $("reportPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(function () { $("reportText").focus(); }, 350);
+}
+
 function renderMembers(bridge) {
   var box = $("memberList");
   box.innerHTML = "";
@@ -1108,6 +1316,7 @@ function renderMembers(bridge) {
     return;
   }
   bridge.members.forEach(function (m) {
+    var nAktif = activeTaskCount(bridge, m.id);
     var row = document.createElement("div");
     row.className = "member-row";
     row.innerHTML =
@@ -1115,11 +1324,17 @@ function renderMembers(bridge) {
       '<div class="member-info">' +
         '<div class="member-name">' + esc(m.name) + '</div>' +
         '<div class="member-role">' + esc(m.role || "") + '</div>' +
+        (m.account ? '<div class="member-account">🔑 ' + esc(m.account) + '</div>' : '') +
         '<div class="member-status"><span class="status-dot' + (m.online ? " on" : "") + '"></span>' + (m.online ? "online" : "offline") + '</div>' +
+        '<div class="member-tasks">✅ ' + nAktif + ' tugas aktif</div>' +
+        '<div class="member-quick">' +
+          '<button class="act-task" title="Beri tugas ke anggota ini">+ Beri Tugas</button>' +
+          '<button class="act-report" title="Catat laporan anggota ini">📋 Catat Laporan</button>' +
+        '</div>' +
       '</div>' +
       '<div class="member-actions">' +
         '<button class="act-toggle" title="Ubah status">' + (m.online ? "Set offline" : "Set online") + '</button>' +
-        '<button class="act-edit" title="Ubah nama/peran">✎</button>' +
+        '<button class="act-edit" title="Ubah nama/peran/akun">✎</button>' +
         '<button class="act-del danger" title="Hapus anggota">🗑</button>' +
       '</div>';
     row.querySelector(".act-toggle").onclick = function () {
@@ -1127,18 +1342,22 @@ function renderMembers(bridge) {
       saveBridges();
       renderBridge();
     };
+    row.querySelector(".act-task").onclick = function () { quickGiveTask(m.id); };
+    row.querySelector(".act-report").onclick = function () { quickReport(m.name); };
     row.querySelector(".act-edit").onclick = async function () {
       var v = await showModal({
         title: "Ubah Anggota",
         fields: [
           { name: "name", label: "Nama anggota", value: m.name },
-          { name: "role", label: "Peran", value: m.role || "" }
+          { name: "role", label: "Peran", value: m.role || "" },
+          { name: "account", label: "Akun Muse (email / nama akun yang login di ruang desktop)", value: m.account || "", placeholder: "mis. akun1@gmail.com" }
         ],
         confirmText: "Simpan"
       });
       if (!v) return;
       if (v.name.trim()) m.name = v.name.trim();
       m.role = v.role.trim();
+      m.account = v.account.trim();
       saveBridges();
       renderBridge();
       toast("Anggota disimpan.");
@@ -1252,6 +1471,7 @@ function renderBridge() {
   renderMembers(cur);
   renderFeed(cur);
   renderBridgeSelects(cur);
+  renderTasks(cur);
 }
 
 function addBridgeMessage(bridge, from, to, text) {
@@ -1268,7 +1488,7 @@ async function promptAddBridge() {
     confirmText: "Tambah Bridge"
   });
   if (!v) return;
-  var b = { id: newId(), name: v.name.trim() || ("Bridge " + (bridges.length + 1)), members: [], messages: [] };
+  var b = { id: newId(), name: v.name.trim() || ("Bridge " + (bridges.length + 1)), members: [], messages: [], tasks: [] };
   bridges.push(b);
   saveBridges();
   selectBridge(b.id);
@@ -1345,7 +1565,8 @@ function initBridge() {
       title: "Tambah Anggota",
       fields: [
         { name: "name", label: "Nama anggota", placeholder: "mis. Ratna" },
-        { name: "role", label: "Peran", placeholder: "mis. Produksi Video" }
+        { name: "role", label: "Peran", placeholder: "mis. Produksi Video" },
+        { name: "account", label: "Akun Muse (email / nama akun yang login di ruang desktop)", placeholder: "mis. akun1@gmail.com" }
       ],
       confirmText: "Tambah Anggota"
     });
@@ -1354,6 +1575,7 @@ function initBridge() {
       id: newId(),
       name: v.name.trim() || ("Anggota " + (bridge.members.length + 1)),
       role: v.role.trim(),
+      account: v.account.trim(),
       online: false
     });
     saveBridges();
@@ -1365,6 +1587,15 @@ function initBridge() {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) sendBroadcast();
   });
   $("btnReportSave").onclick = saveReport;
+  $("btnAddTask").onclick = addTask;
+  $("taskTitle").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") addTask();
+  });
+  $("taskFilter").addEventListener("change", function (e) {
+    taskFilterMemberId = e.target.value;
+    var bridge = currentBridge();
+    if (bridge) renderTasks(bridge);
+  });
   renderBridge();
 }
 
