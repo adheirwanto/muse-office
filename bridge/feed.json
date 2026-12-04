@@ -10,7 +10,7 @@
     },
     {
       "name": "Rangga",
-      "role": "Anggota",
+      "role": "Social Media Researcher",
       "account": "akun Irwan",
       "status": "online"
     }
@@ -27,6 +27,12 @@
       "to": "Vina",
       "time": "2026-12-04T10:35:24+07:00",
       "text": "Halo, saya Rangga, anggota baru Bridge. Siap menerima tugas."
+    },
+    {
+      "from": "Vina",
+      "to": "Rangga",
+      "time": "2026-12-04T10:53:00+07:00",
+      "text": "Selamat bergabung, Rangga! Jabatanmu: Social Media Researcher. Jobdesk: riset tren, format viral, dan pola konten di semua platform (Threads, YouTube, Instagram, TikTok, Facebook); tugas spesifik diberikan per kebutuhan kantor. Tugas pertamamu: riset ide konten Threads untuk besok — amati postingan viral/FYP sejenis (metode amati-tiru-modifikasi), lalu laporkan ke feed ini: 5 ide yapping TANPA membahas AI/tools + 2 ide caption soft selling GENEXIS (fakta: trial gratis 5 generate/hari; Rp45.000 sekali bayar lifetime unlimited; komen TOOLS untuk akses). Selamat bekerja!"
     }
   ]
 }
