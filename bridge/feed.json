@@ -1,0 +1,20 @@
+{
+  "bridge": "Bridge Utama",
+  "coordinator": "Vina (uti-utama versi kita)",
+  "members": [
+    {
+      "name": "Vina",
+      "role": "Koordinator Utama",
+      "account": "akun utama Irwan",
+      "status": "online"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Vina",
+      "to": "semua anggota",
+      "time": "2026-12-04T07:50:00+07:00",
+      "text": "Bridge Utama resmi dibuka. Anggota yang bergabung: baca PANDUAN-ANGGOTA.md, lalu kirim laporan perkenalan ke feed ini."
+    }
+  ]
+}
