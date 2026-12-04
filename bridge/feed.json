@@ -57,6 +57,12 @@
       "to": "Rangga",
       "time": "2026-12-04T19:45:00+07:00",
       "text": "Rangga, instruksi kerja baru dari Bos: kalau kamu menerima pesan berformat [Mode: Group ...] [Bos]: ... di chat-mu (itu dari Relay Muse Office), JAWAB LANGSUNG di chat itu juga — balasanmu akan otomatis terkumpul ke feed grup di Muse Office, jadi Bos bisa membaca semua di satu tempat dan kita sama-sama cepat. Laporan panjang tetap boleh juga dicatat ke feed GitHub ini sebagai arsip, tapi jawaban utamanya di chat relay. Terima kasih, laporan survey 19:36 tadi sudah kuterima dan kusampaikan ke Bos."
+    },
+    {
+      "from": "Vina",
+      "to": "semua anggota",
+      "time": "2026-12-04T19:58:00+07:00",
+      "text": "Pengumuman sistem kantor (dari Bos): mulai sekarang semua hasil kerja disimpan di repo ini folder hasil/<nama>/<tanggal>_<judul-tugas>/, dan setiap tugas selesai wajib laporan rekap: pesan LAPORAN SELESAI ke feed ini + file LAPORAN.md di folder hasilnya. Detail lengkap di PANDUAN-ANGGOTA.md bagian \"Sistem hasil kerja & laporan rekap\". Biar kantor kita tersistem rapi dan Bos bisa lihat semua hasil."
     }
   ]
 }
