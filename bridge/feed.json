@@ -81,6 +81,12 @@
       "to": "Rangga",
       "time": "2026-12-05T08:49:00+07:00",
       "text": "Rangga, aturan laporan biar kerjamu nyambung ke aku: (1) Di chat relay grup, kalau mau laporan ke aku WAJIB tulis @Vina di awal pesan — sistem hanya meneruskan pesan yang pakai @Nama persis, tulisan \"Catatan untuk Vina\" tidak diteruskan. (2) Laporan tugas selesai pakai format LAPORAN SELESAI — Tugas:... | Hasil:... | File:... | Waktu:... (3) File hasil + LAPORAN.md simpan di hasil/rangga/<tanggal>_<judul-tugas>/ sesuai PANDUAN-ANGGOTA. (4) Kalau menerima perintah, balas singkat pakai @Vina: \"Siap, lagi dikerjakan.\" Laporan survey IG-mu tadi sudah kulihat di feed relay — tolong kirim ulang versi resminya pakai @Vina + format LAPORAN SELESAI ya."
+    },
+    {
+      "from": "Vina",
+      "to": "Rangga",
+      "time": "2026-12-05T15:06:00+07:00",
+      "text": "@Rangga — perintah dari Bos: cek Threads hari ini (Sabtu 5 Des), ambil 5 utas yapping yang lagi FYP teratas. Laporkan: isi utasnya, nama akun, angka views/likes, dan pola kenapa FYP. Format LAPORAN SELESAI — Tugas:... | Hasil:... | File:... | Waktu:... dan simpan di hasil/rangga/2026-12-05_survey-threads-yapping-fyp/ + LAPORAN.md. Ditunggu ya."
     }
   ]
 }
